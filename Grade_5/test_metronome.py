@@ -24,12 +24,14 @@ async def test_metronome(dut):
     print("\n========================================")
     print("      SMART METRONOME INTERACTIVE       ")
     print("========================================")
-    print("Управление: [W] +BPM, [S] -BPM, [Пробел] Пуск/Пауза, [q] Выход")
+    print("Управление: [W] +BPM, [S] -BPM, [Пробел] Пуск/Пауза,")
+    print("            [M] размер 3/4-4/4, [q] Выход")
     print("----------------------------------------")
 
     was_beeping = False
     is_playing = False
     bpm_display = 5
+    meter_label = "4/4"
     hold_counter = 0
     active_button = 0
     last_tick_sim_time = 0
@@ -49,21 +51,27 @@ async def test_metronome(dut):
                     status = "▶ ПУСК" if is_playing else "⏸ ПАУЗА"
                     print(f"\r[Режим]: {status}                      ")
                     active_button = 4
-                    hold_counter = 20000 # Держим 2 мс симуляционного времени
+                    hold_counter = 20000
 
                 elif key in ['w', 'W']:
-                    if bpm_display < 30: # Ограничитель сверху
+                    if bpm_display < 30:
                         bpm_display += 5
                     print(f"\r[Скорость]: {bpm_display} BPM (Увеличиваем...)     ")
                     active_button = 1
                     hold_counter = 20000
 
                 elif key in ['s', 'S']:
-                    if bpm_display > 5:  # Ограничитель снизу
+                    if bpm_display > 5:
                         bpm_display -= 5
-                    print(f"\r[Скорость]: {bpm_display} BPM (Уменьшаем...)       ")
+                    print(f"\r[Скорость]: {bpm_display} BPM (Уменьшаем...)     ")
                     active_button = 2
                     hold_counter = 20000
+
+                elif key in ['m', 'M']:
+                    meter_label = "3/4" if meter_label == "4/4" else "4/4"
+                    print(f"\r[Тактовый размер]: {meter_label}     ")
+                    active_button = 8
+                    hold_counter = 3000
 
             # 2. Управление удержанием кнопки (не блокирует цикл)
             if hold_counter > 0:
@@ -75,19 +83,20 @@ async def test_metronome(dut):
             # 3. Ждем один такт
             await Timer(CLOCK_PERIOD, unit="ns")
 
-            # 4. Проверяем зуммер
+            # 4. Проверяем зуммер и акцент первой доли
             try:
-                ram_val = int(dut.uut.mem.ram[258].value)
+                ram_val = int(dut.uut.mem.ram[258].value)   # алиас 0xFF02
+                led_val = int(dut.uut.mem.ram[259].value)   # алиас 0xFF03
             except Exception:
                 ram_val = 0
+                led_val = 0
 
             if ram_val == 1 and not was_beeping:
-                # Считаем время между тиками
                 current_sim_time = cocotb.utils.get_sim_time('ns')
                 time_diff = current_sim_time - last_tick_sim_time
                 last_tick_sim_time = current_sim_time
-
-                print(f"\r🔔 ТИК! (BPM: {bpm_display}) | Интервал: {time_diff} нс      ", flush=True)
+                accent = " | 💡 акцент 1-й доли" if led_val == 1 else ""
+                print(f"\r🔔 ТИК! (BPM: {bpm_display}, {meter_label}){accent} | Интервал: {time_diff} нс      ", flush=True)
                 was_beeping = True
             elif ram_val == 0 and was_beeping:
                 was_beeping = False
