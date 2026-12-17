@@ -21,12 +21,12 @@ async def test_metronome(dut):
     old_settings = termios.tcgetattr(fd)
     tty.setcbreak(fd)
 
-    print("\n========================================")
+    print("\n")
     print("      SMART METRONOME INTERACTIVE       ")
-    print("========================================")
+    print("")
     print("Управление: [W] +BPM, [S] -BPM, [Пробел] Пуск/Пауза,")
     print("            [M] размер 3/4-4/4, [q] Выход")
-    print("----------------------------------------")
+    print("")
 
     was_beeping = False
     is_playing = False
@@ -48,7 +48,7 @@ async def test_metronome(dut):
 
                 if key == ' ':
                     is_playing = not is_playing
-                    status = "▶ ПУСК" if is_playing else "⏸ ПАУЗА"
+                    status = "ПУСК" if is_playing else "ПАУЗА"
                     print(f"\r[Режим]: {status}                      ")
                     active_button = 4
                     hold_counter = 20000
@@ -95,8 +95,8 @@ async def test_metronome(dut):
                 current_sim_time = cocotb.utils.get_sim_time('ns')
                 time_diff = current_sim_time - last_tick_sim_time
                 last_tick_sim_time = current_sim_time
-                accent = " | 💡 акцент 1-й доли" if led_val == 1 else ""
-                print(f"\r🔔 ТИК! (BPM: {bpm_display}, {meter_label}){accent} | Интервал: {time_diff} нс      ", flush=True)
+                accent = " | акцент 1-й доли" if led_val == 1 else ""
+                print(f"\rТИК (BPM: {bpm_display}, {meter_label}){accent} | Интервал: {time_diff} нс      ", flush=True)
                 was_beeping = True
             elif ram_val == 0 and was_beeping:
                 was_beeping = False

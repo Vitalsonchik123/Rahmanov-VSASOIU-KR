@@ -18,7 +18,7 @@ def assemble(input_file, output_file):
     machine_code = []
     labels = {}
 
-    # --- ПЕРВЫЙ ПРОХОД: Поиск меток ---
+    # Первый проход - поиск меток
     pc = 0
     for line in lines:
         line = line.split(';')[0].strip() # Убираем комментарии
@@ -30,7 +30,7 @@ def assemble(input_file, output_file):
             continue
         pc += 1
 
-    # --- ВТОРОЙ ПРОХОД: Генерация кода ---
+    # Второй проход - генерация кода
     pc = 0
     for line in lines:
         line = line.split(';')[0].strip()
